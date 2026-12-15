@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Requests - BloodBank Pro</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; color: #222; }
+nav { background: #cc0000; padding: 16px 40px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+nav h1 { color: white; font-size: 1.5rem; flex: 1; letter-spacing: 1px; }
+nav a { color: white; text-decoration: none; padding: 8px 18px; border-radius: 20px; font-size: 0.9rem; transition: background 0.2s; }
+nav a:hover, nav a.active { background: rgba(255,255,255,0.25); }
+.hero { background: linear-gradient(135deg, #cc0000, #ff4444); padding: 40px; color: white; }
+.hero h2 { font-size: 1.8rem; margin-bottom: 6px; }
+.hero p { opacity: 0.85; }
+.container { padding: 30px 40px; display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+.form-card { background: white; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); height: fit-content; }
+.form-card h3 { font-size: 1.1rem; font-weight: 700; color: #333; margin-bottom: 20px; padding-left: 10px; border-left: 4px solid #cc0000; }
+input, select { width: 100%; padding: 10px 14px; margin-bottom: 14px; border: 1.5px solid #e0e0e0; border-radius: 8px; font-size: 0.9rem; outline: none; transition: border 0.2s; }
+input:focus, select:focus { border-color: #cc0000; }
+button { width: 100%; padding: 12px; background: #cc0000; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+button:hover { background: #aa0000; }
+.requests-card { background: white; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+.requests-card h3 { font-size: 1.1rem; font-weight: 700; color: #333; margin-bottom: 20px; padding-left: 10px; border-left: 4px solid #cc0000; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { background: #fff0f0; color: #cc0000; padding: 10px 12px; text-align: left; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+tr:hover td { background: #fff8f8; }
+.badge { padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.badge.pending { background: #fff8e1; color: #f57c00; }
+.badge.fulfilled { background: #e8f5e9; color: #2e7d32; }
+.badge.rejected { background: #fff0f0; color: #cc0000; }
+.badge.urgent { background: #ffebee; color: #cc0000; }
+.badge.normal { background: #f5f5f5; color: #666; }
+.badge.blood { background: #fff0f0; color: #cc0000; }
+.action-btn { padding: 5px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; margin-right: 4px; }
+.fulfill-btn { background: #cc0000; color: white; }
+.reject-btn { background: #f5f5f5; color: #cc0000; border: 1px solid #cc0000; }
+.msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; display: none; }
+.msg.success { background: #e8f5e9; color: #2e7d32; display: block; }
+.msg.error { background: #fff0f0; color: #cc0000; display: block; }
+</style>
+</head>
+<body>
+<nav>
+  <h1>🩸 BloodBank Pro</h1>
+  <a href="/">Dashboard</a>
+  <a href="/donors-page">Donors</a>
+  <a href="/requests-page" class="active">Requests</a>
+  <a href="/analysis-page">Analysis</a>
+</nav>
+<div class="hero">
+  <h2>Blood Requests</h2>
+  <p>Manage hospital blood requests and fulfill them</p>
+</div>
+<div class="container">
+  <div>
+    <div class="form-card">
+      <h3>New Blood Request</h3>
+      <div id="msg" class="msg"></div>
+      <input type="text" id="patient_name" placeholder="Patient Name" />
+      <input type="text" id="hospital_name" placeholder="Hospital Name" />
+      <select id="blood_type">
+        <option value="">Select Blood Type</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>AB+</option><option>AB-</option>
+        <option>O+</option><option>O-</option>
+      </select>
+      <input type="number" id="units_needed" placeholder="Units Needed" />
+      <select id="urgency">
+        <option value="normal">Normal</option>
+        <option value="urgent">Urgent</option>
+      </select>
+      <input type="text" id="contact" placeholder="Contact Number" />
+      <button onclick="createRequest()">Submit Request</button>
+    </div>
+  </div>
+  <div class="requests-card">
+    <h3>All Requests</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Patient</th><th>Hospital</th><th>Blood Type</th>
+          <th>Units</th><th>Urgency</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="requests-table"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+async function loadRequests() {
+  const res = await fetch('/requests');
+  const data = await res.json();
+  const tbody = document.getElementById('requests-table');
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">No requests yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td><strong>${r.patient_name}</strong></td>
+      <td>${r.hospital_name}</td>
+      <td><span class="badge blood">${r.blood_type}</span></td>
+      <td>${r.units_needed}</td>
+      <td><span class="badge ${r.urgency}">${r.urgency}</span></td>
+      <td><span class="badge ${r.status}">${r.status}</span></td>
+      <td>
+        ${r.status === 'pending' ? `
+          <button class="action-btn fulfill-btn" onclick="fulfill(${r.id})">Fulfill</button>
+          <button class="action-btn reject-btn" onclick="reject(${r.id})">Reject</button>
+        ` : '-'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function createRequest() {
+  const msg = document.getElementById('msg');
+  const body = {
+    patient_name: document.getElementById('patient_name').value,
+    hospital_name: document.getElementById('hospital_name').value,
+    blood_type: document.getElementById('blood_type').value,
+    units_needed: parseInt(document.getElementById('units_needed').value),
+    urgency: document.getElementById('urgency').value,
+    contact: document.getElementById('contact').value
+  };
+  if (!body.patient_name || !body.hospital_name || !body.blood_type || !body.units_needed || !body.contact) {
+    msg.className = 'msg error';
+    msg.textContent = 'Please fill all required fields!';
+    return;
+  }
+  const res = await fetch('/requests', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  if (res.ok) {
+    msg.className = 'msg success';
+    msg.textContent = 'Request submitted successfully!';
+    loadRequests();
+  }
+}
+
+async function fulfill(id) {
+  const res = await fetch(`/requests/${id}/fulfill`, { method: 'PUT' });
+  if (res.ok) { loadRequests(); }
+  else { const err = await res.json(); alert(err.detail); }
+}
+
+async function reject(id) {
+  await fetch(`/requests/${id}/reject`, { method: 'PUT' });
+  loadRequests();
+}
+
+loadRequests();
+</script>
+</body>
+</html>

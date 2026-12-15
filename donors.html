@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Donors - BloodBank Pro</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; color: #222; }
+nav { background: #cc0000; padding: 16px 40px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+nav h1 { color: white; font-size: 1.5rem; flex: 1; letter-spacing: 1px; }
+nav a { color: white; text-decoration: none; padding: 8px 18px; border-radius: 20px; font-size: 0.9rem; transition: background 0.2s; }
+nav a:hover, nav a.active { background: rgba(255,255,255,0.25); }
+.hero { background: linear-gradient(135deg, #cc0000, #ff4444); padding: 40px; color: white; }
+.hero h2 { font-size: 1.8rem; margin-bottom: 6px; }
+.hero p { opacity: 0.85; }
+.container { padding: 30px 40px; display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+.form-card { background: white; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); height: fit-content; }
+.form-card h3 { font-size: 1.1rem; font-weight: 700; color: #333; margin-bottom: 20px; padding-left: 10px; border-left: 4px solid #cc0000; }
+input, select { width: 100%; padding: 10px 14px; margin-bottom: 14px; border: 1.5px solid #e0e0e0; border-radius: 8px; font-size: 0.9rem; outline: none; transition: border 0.2s; }
+input:focus, select:focus { border-color: #cc0000; }
+button { width: 100%; padding: 12px; background: #cc0000; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+button:hover { background: #aa0000; }
+.donors-card { background: white; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+.donors-card h3 { font-size: 1.1rem; font-weight: 700; color: #333; margin-bottom: 20px; padding-left: 10px; border-left: 4px solid #cc0000; }
+.search-bar { width: 100%; padding: 10px 14px; border: 1.5px solid #e0e0e0; border-radius: 8px; margin-bottom: 18px; font-size: 0.9rem; outline: none; }
+.search-bar:focus { border-color: #cc0000; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { background: #fff0f0; color: #cc0000; padding: 10px 12px; text-align: left; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+tr:hover td { background: #fff8f8; }
+.badge { padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.badge.eligible { background: #e8f5e9; color: #2e7d32; }
+.badge.not-eligible { background: #fff0f0; color: #cc0000; }
+.badge.blood { background: #fff0f0; color: #cc0000; }
+.donate-btn { padding: 5px 12px; background: #cc0000; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+.donate-btn:hover { background: #aa0000; }
+.del-btn { padding: 5px 12px; background: #f5f5f5; color: #cc0000; border: 1px solid #cc0000; border-radius: 6px; cursor: pointer; font-size: 0.8rem; margin-left: 6px; }
+.msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; display: none; }
+.msg.success { background: #e8f5e9; color: #2e7d32; display: block; }
+.msg.error { background: #fff0f0; color: #cc0000; display: block; }
+</style>
+</head>
+<body>
+<nav>
+  <h1>🩸 BloodBank Pro</h1>
+  <a href="/">Dashboard</a>
+  <a href="/donors-page" class="active">Donors</a>
+  <a href="/requests-page">Requests</a>
+  <a href="/analysis-page">Analysis</a>
+</nav>
+<div class="hero">
+  <h2>Donor Management</h2>
+  <p>Register new donors and record donations</p>
+</div>
+<div class="container">
+  <div>
+    <div class="form-card">
+      <h3>Register New Donor</h3>
+      <div id="msg" class="msg"></div>
+      <input type="text" id="name" placeholder="Full Name" />
+      <input type="number" id="age" placeholder="Age (18-65)" min="18" max="65" />
+      <select id="gender">
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+      <select id="blood_type">
+        <option value="">Select Blood Type</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>AB+</option><option>AB-</option>
+        <option>O+</option><option>O-</option>
+      </select>
+      <input type="text" id="phone" placeholder="Phone Number" />
+      <input type="email" id="email" placeholder="Email (optional)" />
+      <input type="text" id="city" placeholder="City" />
+      <button onclick="registerDonor()">Register Donor</button>
+    </div>
+  </div>
+  <div class="donors-card">
+    <h3>All Donors</h3>
+    <input class="search-bar" type="text" id="search" placeholder="Search by name or blood type..." oninput="filterDonors()" />
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th><th>Age</th><th>Blood Type</th>
+          <th>City</th><th>Donations</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="donors-table"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+let allDonors = [];
+
+async function loadDonors() {
+  const res = await fetch('/donors');
+  allDonors = await res.json();
+  renderDonors(allDonors);
+}
+
+function renderDonors(donors) {
+  const tbody = document.getElementById('donors-table');
+  if (donors.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">No donors registered yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = donors.map(d => `
+    <tr>
+      <td><strong>${d.name}</strong></td>
+      <td>${d.age}</td>
+      <td><span class="badge blood">${d.blood_type}</span></td>
+      <td>${d.city}</td>
+      <td>${d.total_donations}</td>
+      <td><span class="badge ${d.is_eligible ? 'eligible' : 'not-eligible'}">${d.is_eligible ? 'Eligible' : 'Not Eligible'}</span></td>
+      <td>
+        <button class="donate-btn" onclick="recordDonation(${d.id})">Donate</button>
+        <button class="del-btn" onclick="deleteDonor(${d.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterDonors() {
+  const q = document.getElementById('search').value.toLowerCase();
+  renderDonors(allDonors.filter(d =>
+    d.name.toLowerCase().includes(q) || d.blood_type.toLowerCase().includes(q)
+  ));
+}
+
+async function registerDonor() {
+  const msg = document.getElementById('msg');
+  const age = parseInt(document.getElementById('age').value);
+
+  if (!age) {
+    msg.className = 'msg error';
+    msg.textContent = 'Please enter age!';
+    return;
+  }
+  if (age < 18) {
+    msg.className = 'msg error';
+    msg.textContent = 'Donor must be at least 18 years old to donate blood!';
+    return;
+  }
+  if (age > 65) {
+    msg.className = 'msg error';
+    msg.textContent = 'Donor must be under 65 years old to donate blood!';
+    return;
+  }
+
+  const body = {
+    name: document.getElementById('name').value,
+    age: age,
+    gender: document.getElementById('gender').value,
+    blood_type: document.getElementById('blood_type').value,
+    phone: document.getElementById('phone').value,
+    email: document.getElementById('email').value,
+    city: document.getElementById('city').value
+  };
+
+  if (!body.name || !body.gender || !body.blood_type || !body.phone || !body.city) {
+    msg.className = 'msg error';
+    msg.textContent = 'Please fill all required fields!';
+    return;
+  }
+
+  const res = await fetch('/donors', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+
+  if (res.ok) {
+    msg.className = 'msg success';
+    msg.textContent = 'Donor registered successfully!';
+    loadDonors();
+  }
+}
+
+async function recordDonation(donor_id) {
+  const res = await fetch('/donate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ donor_id, volume_ml: 450 })
+  });
+  if (res.ok) { alert('Donation recorded!'); loadDonors(); }
+}
+
+async function deleteDonor(donor_id) {
+  if (!confirm('Delete this donor?')) return;
+  await fetch(`/donors/${donor_id}`, { method: 'DELETE' });
+  loadDonors();
+}
+
+loadDonors();
+</script>
+</body>
+</html>
